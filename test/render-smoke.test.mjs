@@ -884,7 +884,7 @@ test('one row per program: two interfaces of one project are one program', () =>
   ]);
   // The page is two cards now, and a program lives under exactly one of them: the project with a
   // live process is a 带后台 program, the hand-written page is this session's own.
-  const local = render(__internals.HtmlUiManager, { sessionId: 'session-1' });
+  const local = render(__internals.HtmlUiManager, { sessionId: 'session-1', tab: 'local' });
   const cross = render(__internals.HtmlUiManager, { sessionId: 'session-1', tab: 'cross' });
   assert.ok(cross.text.includes('计算器（calculator）'), 'the project name leads and the id it is addressed by follows');
   assert.ok(local.text.includes('(1)'), 'each card counts the programs under it');
@@ -1205,7 +1205,7 @@ test('a long project id stays on one line, and the title gives way before it', (
   __internals.state.templates.items = [];
 });
 
-test('the session manager lists one row per program, on the two cards the design gives it', () => {
+test('the session manager lists one row per program, on the three cards the design gives it', () => {
   // A click-through background layer and a seamless inline one offer no control of
   // their own, so this page is the only way for a user to take them away.
   resetStore();
@@ -1213,8 +1213,8 @@ test('the session manager lists one row per program, on the two cards the design
   assert.match(empty.text, /no HTML program/u, 'an empty session says so');
   assert.equal(
     empty.elements.filter((element) => typeof element.props?.['data-manager-tab'] === 'string').length,
-    2,
-    'and still offers the two cards, which are the page’s tabs',
+    3,
+    'and still offers the three cards, which are the page’s tabs',
   );
 
   // One program with a backend, one without: both projects are in the catalogue, because a row
@@ -1226,18 +1226,28 @@ test('the session manager lists one row per program, on the two cards the design
   ]);
   assert.equal(__internals.managerRowsFor('session-1').length, 2, 'two programs, two rows');
   withChinese(() => {
-    // The page's own words: a title, the two cards and the table's two columns.
-    const local = render(__internals.HtmlUiManager, { sessionId: 'session-1' });
+    // The page's own words: a title, the three cards and the table's two columns.
+    const all = render(__internals.HtmlUiManager, { sessionId: 'session-1', tab: 'all' });
+    const local = render(__internals.HtmlUiManager, { sessionId: 'session-1', tab: 'local' });
     const cross = render(__internals.HtmlUiManager, { sessionId: 'session-1', tab: 'cross' });
-    for (const text of ['Web任务管理器', '本会话的界面 (1)', '纯前端程序(内容不会跨会话)', '带后台 (1)', '带后台的跨会话程序会显示在此']) {
-      assert.ok(`${local.text} ${cross.text}`.includes(text), `the page says ${text}`);
+    for (const text of ['Web任务管理器', '全部任务 (2)', '纯前端页和带后台程序都在这里', '本会话的界面 (1)', '纯前端程序(内容不会跨会话)', '带后台 (1)', '带后台的跨会话程序会显示在此']) {
+      assert.ok(`${all.text} ${local.text} ${cross.text}`.includes(text), `the page says ${text}`);
     }
     assert.ok(local.text.includes('程序名(AID)') && local.text.includes('程序状态'), 'and heads its table');
-    // A card is a tab: each program is listed under exactly one of them.
+    // A card is a tab: each program is listed under exactly one of the two halves…
     assert.ok(local.text.includes('表单（form）'), 'the session card lists its own interface');
     assert.ok(!local.text.includes('黑喵（heimiao）'), 'and not the one whose process belongs to the host');
     assert.ok(cross.text.includes('黑喵（heimiao）'), 'the backend card lists the program with a process');
     assert.ok(!cross.text.includes('表单（form）'), 'and nothing from the other card');
+    // …and 全部任务 is both halves once each, which is the one list for managing them together.
+    assert.equal(
+      all.elements.filter((element) => typeof element.props?.['data-program-row'] === 'string').length,
+      2,
+      'the union lists every program once',
+    );
+    assert.ok(all.text.includes('表单（form）') && all.text.includes('黑喵（heimiao）'), 'both kinds are on it');
+    // The page opens on the union, not on one half: that is the point of having it.
+    assert.ok(render(__internals.HtmlUiManager, { sessionId: 'session-1' }).text.includes('黑喵（heimiao）'), '全部任务 is the landing tab');
     // The row is one status and two controls. The old row carried four buttons — minimize/
     // maximize, close UI, close backend, close session — and asked the reader to pick a
     // destructive action; the design keeps the gear (window menu) and one dark pill.
@@ -1252,6 +1262,64 @@ test('the session manager lists one row per program, on the two cards the design
   // session-2 has no records at all. Its build is asserted in the backend-row test below.
   const other = render(__internals.HtmlUiManager, { sessionId: 'session-2' });
   assert.ok(!other.text.includes('表单（form）'), 'another session’s programs are not listed here');
+  resetStore();
+  state.templates.items = [];
+});
+
+test('a phone keeps the three cards on one row, with short labels and no detail line', () => {
+  // Three cards across a 390px phone are ~119px each, and the full label plus the explanation
+  // cannot both live there. The reader's rule for this row was "shorten the title, shrink the
+  // type, drop the detail": a phone draws 全部 / 纯前端 / 带后台 with the count, and none of the
+  // explanation. A wide screen keeps the design's card, words and all.
+  setCatalogue([backendProject(), { slug: 'form', name: '表单', description: '', bytes: 1 }]);
+  resetStore([
+    __internals.recordFromMeta({ htmlui: true, op: 'render', uiId: 'ui-99000001', sessionId: 'session-1', title: '看板', placement: 'background', template: 'heimiao', revision: 2, bytes: 5 }, undefined),
+    __internals.recordFromMeta({ htmlui: true, op: 'render', uiId: 'ui-99000002', sessionId: 'session-1', title: '表单', placement: 'inline', template: 'form', revision: 1, bytes: 5 }, undefined),
+  ]);
+  const previous = window.matchMedia;
+  window.matchMedia = () => ({ matches: true });
+  try {
+    withChinese(() => {
+      const phone = render(__internals.HtmlUiManager, { sessionId: 'session-1' });
+      const tabs = phone.elements.filter((element) => typeof element.props?.['data-manager-tab'] === 'string');
+      assert.deepEqual(
+        tabs.map((element) => element.props['data-manager-tab']),
+        ['all', 'local', 'cross'],
+        'three cards, in the order the lists are read',
+      );
+      assert.ok(!phone.text.includes('全部任务'), 'the long label is not drawn on a phone');
+      for (const label of ['全部 (2)', '纯前端 (1)', '带后台 (1)']) {
+        assert.ok(phone.text.includes(label), `the phone card says ${label}`);
+      }
+      for (const hint of ['纯前端页和带后台程序都在这里', '纯前端程序(内容不会跨会话)', '带后台的跨会话程序会显示在此']) {
+        assert.ok(!phone.text.includes(hint), `the detail line is dropped (${hint})`);
+      }
+      // One row, never a wrap: the three cards are the children of one nowrap flex row, and each
+      // takes exactly a third of it.
+      const row = phone.elements.find(
+        (element) =>
+          element.type === 'div' &&
+          element.props?.style?.flexWrap === 'nowrap' &&
+          (element.children ?? []).some((child) => typeof child?.props?.['data-manager-tab'] === 'string'),
+      );
+      assert.ok(row !== undefined, 'the three cards sit in one row');
+      assert.equal(
+        row.children.filter((child) => typeof child?.props?.['data-manager-tab'] === 'string').length,
+        3,
+        'all three are in it',
+      );
+      for (const button of tabs) {
+        assert.equal(button.props.style.flex, '1 1 0', 'each card takes a third');
+        assert.equal(button.props.style.height, '34px', 'and keeps a tap target');
+      }
+    });
+  } finally {
+    window.matchMedia = previous;
+  }
+  withChinese(() => {
+    const wide = render(__internals.HtmlUiManager, { sessionId: 'session-1' });
+    assert.ok(wide.text.includes('全部任务 (2)') && wide.text.includes('纯前端页和带后台程序都在这里'), 'a wide screen keeps the explanation');
+  });
   resetStore();
   state.templates.items = [];
 });
@@ -1651,7 +1719,7 @@ test('the drawer keeps the project marks and only the drawer, and the manager ro
     // The same rule on the other card: a pure front-end program carries no process marks at all,
     // now that its catalogue entry is attached for its icon and name (a project with no backend
     // used to fall through to "follows the panel / not loaded", which read as a broken program).
-    const local = render(__internals.HtmlUiManager, { sessionId: 'session-1' });
+    const local = render(__internals.HtmlUiManager, { sessionId: 'session-1', tab: 'local' });
     assert.ok(local.text.includes('平静'), 'the front-end program is on the session card, under its project name');
     for (const mark of ['未授权', '未加载', '跟随面板', '已加载', '已授权']) {
       assert.ok(!local.text.includes(mark), `and shows no backend mark (${mark})`);
@@ -1664,7 +1732,7 @@ test('the drawer keeps the project marks and only the drawer, and the manager ro
   resetCreate();
 });
 
-test('the manager row is a two-button program or a three-button one, and its label follows the state', () => {
+test('the manager row keeps its two action controls, and the status word is the third switch', () => {
   resetStore();
   resetCreate();
   setCatalogue([backendProject({ placementLast: 'fullscreen', placement: 'float' })]);
@@ -1675,15 +1743,26 @@ test('the manager row is a two-button program or a three-button one, and its lab
   const [withBackend, withoutBackend] = __internals.managerRowsFor('session-1');
 
   withChinese(() => {
-    // Every row has exactly two controls: the gear that opens the window menu, and the pill.
+    // The two *action* controls are unchanged: the gear that opens the window menu, and the pill.
+    // The status word is a control of its own, in the status column — a button for the keyboard,
+    // plain coloured text on screen.
     const rich = render(__internals.HtmlUiManagerRow, { row: withBackend, sessionId: 'session-1', onStatus: () => {}, props: {} });
     const richButtons = rich.elements.filter((element) => element.type === 'button');
-    assert.equal(richButtons.length, 2, 'a gear and a pill');
+    const actions = richButtons.filter((element) => element.props?.['data-program-status'] === undefined);
+    assert.equal(actions.length, 2, 'a gear and a pill');
     assert.equal(buttonsLabelled(rich, '关闭').length, 1, 'the pill says 关闭');
-    assert.ok(richButtons.some((element) => element.props?.['aria-haspopup'] === 'menu'), 'the other one opens the window menu');
-    // The same build whatever the program is: a process does not add a third control to the row.
+    assert.ok(actions.some((element) => element.props?.['aria-haspopup'] === 'menu'), 'the other one opens the window menu');
+    const statusButton = richButtons.find((element) => element.props?.['data-program-status'] === 'heimiao');
+    assert.ok(statusButton !== undefined, 'and the status word is the third control');
+    assert.equal(statusButton.children[0], '前台运行', 'reading as the state it is in');
+    assert.equal(statusButton.props.style.background, 'transparent', 'drawn as plain text: no fill');
+    assert.equal(statusButton.props.style.border, 'none', 'no border');
+    assert.equal(statusButton.props.style.cursor, 'pointer', 'but a pointer, so it reads as pressable');
+    // The same build whatever the program is: a process does not add a control to the row.
     const lean = render(__internals.HtmlUiManagerRow, { row: withoutBackend, sessionId: 'session-1', onStatus: () => {}, props: {} });
-    assert.equal(lean.elements.filter((element) => element.type === 'button').length, 2, 'a program with no process is the same two controls');
+    const leanActions = lean.elements.filter((element) => element.type === 'button' && element.props?.['data-program-status'] === undefined);
+    assert.equal(leanActions.length, 2, 'a program with no process has the same two action controls');
+    assert.equal(buttonsLabelled(lean, '前台运行').length, 1, 'and the same status switch');
 
     // The window menu: the four positions the create dialog offers, in its words, the one the
     // interface is drawn in marked, and 最小化 for the forms that can be put away.
@@ -1753,6 +1832,117 @@ test('the manager row is a two-button program or a three-button one, and its lab
   assert.equal(__internals.managerPlacementFor(undefined, undefined), 'dock-right', 'and the create flow’s own default is the floor');
   resetStore();
   resetCreate();
+  state.templates.items = [];
+});
+
+test('the status word switches a program between the front and the background', () => {
+  // 前台 ⇄ 后台 from the row itself: one press puts the interface away, the next brings it back.
+  // The word keeps its look — the reader asked for the state to stay text — so the switch is a
+  // button only in behaviour.
+  setCatalogue([backendProject()]);
+  resetStore([
+    __internals.recordFromMeta({ htmlui: true, op: 'render', uiId: 'ui-sw000001', sessionId: 'session-1', title: '看板', placement: 'float', template: 'heimiao', revision: 1, bytes: 5 }, undefined),
+  ]);
+  withChinese(() => {
+    const [row] = __internals.managerRowsFor('session-1');
+    const statusOf = () =>
+      render(__internals.HtmlUiManagerRow, { row, sessionId: 'session-1', onStatus: () => {}, props: {} }).elements.find(
+        (element) => element.props?.['data-program-status'] === 'heimiao',
+      );
+    const front = statusOf();
+    assert.equal(front.children[0], '前台运行', 'a program on screen says so');
+    assert.equal(front.props.style.color, 'var(--dsw-alias-state-success-primary, #12a150)', 'in the green it always wore');
+    assert.match(String(front.props.title), /切到后台/u, 'the tooltip says which way a press goes');
+    front.props.onClick();
+    assert.equal(__internals.state.hidden.has('ui-sw000001'), true, 'the press put the interface away');
+    const back = statusOf();
+    assert.equal(back.children[0], '后台运行', 'and the row says so');
+    assert.equal(back.props.style.color, 'var(--dsw-alias-state-business-primary, #247bbf)', 'in the blue of a program running away from the screen');
+    assert.match(String(back.props.title), /切到前台/u, 'and the tooltip flips with the word');
+    back.props.onClick();
+    assert.equal(__internals.state.hidden.has('ui-sw000001'), false, 'the next press brought it back');
+    assert.equal(statusOf().children[0], '前台运行', 'and the word came back with it');
+  });
+  resetStore();
+  state.templates.items = [];
+});
+
+test('a form with no background state wears the window menu’s dimmed minimize', () => {
+  // The status press and the window menu's 最小化 are the same act, so a form that has no hidden
+  // state wears the same three things: a not-allowed pointer, that control's tooltip, and its
+  // sentence under the page title. Hiding the rest of a mixed program would leave the row still
+  // saying 前台运行 — a press that visibly did nothing — so nothing is touched.
+  setCatalogue([]);
+  resetStore([
+    __internals.recordFromMeta({ htmlui: true, op: 'render', uiId: 'ui-in000001', sessionId: 'session-1', title: '内联页', placement: 'inline', template: 'page', revision: 1, bytes: 5 }, undefined),
+    __internals.recordFromMeta({ htmlui: true, op: 'render', uiId: 'ui-in000002', sessionId: 'session-1', title: '浮窗', placement: 'float', template: 'page', revision: 1, bytes: 5 }, undefined),
+  ]);
+  withChinese(() => {
+    const [row] = __internals.managerRowsFor('session-1');
+    const told = [];
+    const page = render(__internals.HtmlUiManagerRow, { row, sessionId: 'session-1', onStatus: (text) => told.push(text), props: {} });
+    const button = page.elements.find((element) => element.props?.['data-program-status'] === 'page');
+    assert.equal(button.children[0], '前台运行', 'the inner page keeps the program in front');
+    assert.equal(button.props.style.cursor, 'not-allowed', 'the same pointer the dimmed minimize wears');
+    assert.equal(button.props.title, '这个形态不能最小化', 'and the same tooltip');
+    assert.equal(button.props['aria-disabled'], 'true', 'and it says so to assistive technology');
+    button.props.onClick();
+    assert.deepEqual(told, ['这个形态不能最小化'], 'a press says the same sentence under the page title');
+    assert.equal(__internals.state.hidden.has('ui-in000002'), false, 'and did not half-put the program away');
+    assert.equal(__internals.recordsFor('session-1').length, 2, 'nothing was closed to fake a state change');
+  });
+
+  // The other form without a hidden state: a right-column tab whose column cannot open has
+  // nothing to collapse either, so a row that reads 后台运行 for it is just as unpressable.
+  resetStore([
+    __internals.recordFromMeta({ htmlui: true, op: 'render', uiId: 'ui-dk000001', sessionId: 'session-1', title: '面板', placement: 'dock-right', template: 'panel', revision: 1, bytes: 5 }, undefined),
+  ]);
+  __internals.state.collapsed.set('ui-dk000001', true);
+  assert.equal(__internals.rightPaneReady(), false, 'the harness has no right-column controller');
+  withChinese(() => {
+    const [row] = __internals.managerRowsFor('session-1');
+    const told = [];
+    const page = render(__internals.HtmlUiManagerRow, { row, sessionId: 'session-1', onStatus: (text) => told.push(text), props: {} });
+    const button = page.elements.find((element) => element.props?.['data-program-status'] === 'panel');
+    assert.equal(button.children[0], '后台运行');
+    assert.equal(button.props.style.cursor, 'not-allowed', 'a column that cannot open has no collapse either');
+    button.props.onClick();
+    assert.deepEqual(told, ['这个形态不能最小化'], 'and the same sentence');
+    assert.equal(__internals.state.collapsed.get('ui-dk000001'), true, 'the tab is left exactly as it was');
+  });
+  resetStore();
+  state.templates.items = [];
+});
+
+test('a background program with nothing to restore is started again from its status', async () => {
+  // A row that outlived its panel is 后台 with no interface to bring back, so 前台 means starting
+  // it again — at the placement the reader last had it, through the same path the window menu uses.
+  setCatalogue([{ ...backendProject(), placementLast: 'dock-right' }]);
+  resetStore();
+  const [row] = __internals.managerRowsFor('session-1');
+  assert.equal(row.records.length, 0, 'the process outlived the panel');
+  const realFetch = globalThis.fetch;
+  let requested = null;
+  globalThis.fetch = (url, options) => {
+    if (String(url).endsWith('/templates/render')) requested = JSON.parse(options.body);
+    return Promise.resolve({ json: () => Promise.resolve({ ok: false, error: 'stub' }) });
+  };
+  try {
+    const page = render(__internals.HtmlUiManagerRow, { row, sessionId: 'session-1', onStatus: () => {}, props: {} });
+    const button = page.elements.find((element) => element.props?.['data-program-status'] === 'heimiao');
+    assert.equal(button.children[0], 'Running in background');
+    button.props.onClick();
+    // The row closes whatever is up first and renders 120 ms later, so the test waits that hop.
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    assert.deepEqual(
+      requested,
+      { template: 'heimiao', sessionId: 'session-1', placement: 'dock-right' },
+      'it starts again where the reader last had it',
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  resetStore();
   state.templates.items = [];
 });
 
@@ -2111,7 +2301,7 @@ test('the manager splits cross-session processes from this session’s interface
   // A session with nothing of its own still shows the backend card and says why the other one is
   // empty, instead of leaving the reader to guess whether the page is broken.
   withChinese(() => {
-    const other = render(__internals.HtmlUiManager, { sessionId: 'session-2' });
+    const other = render(__internals.HtmlUiManager, { sessionId: 'session-2', tab: 'local' });
     assert.ok(other.text.includes('本会话没有开着的界面'), 'the empty session card says so');
     assert.ok(other.text.includes('带后台 (2)'), 'while the backend card counts the live processes');
     assert.equal(render(__internals.HtmlUiManager, { sessionId: 'session-2', tab: 'cross' }).elements.filter((element) => typeof element.props?.['data-program-row'] === 'string').length, 2, 'and its tab lists them');

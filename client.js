@@ -58,7 +58,7 @@ window.__ModuleLoader__.load({
      * constant is the only place the client states its version, and `package.test.mjs` holds it
      * to the packaged one.
      */
-    const CLIENT_VERSION = '0.1.6';
+    const CLIENT_VERSION = '0.1.7';
     const CLIENT_ACTIVE_LINE = `[dsh-htmlui] client active (${CLIENT_VERSION})`;
     /**
      * One line per frame mount and unmount. A frame that is remounted loses its
@@ -1061,9 +1061,14 @@ window.__ModuleLoader__.load({
         toModelHint: 'Put the instruction in the composer instead',
         collapse: 'Hide',
         managerView: 'HTML manager',
-        // 管理器现在是设计稿里的「Web任务管理器」：一张表、两张分组卡片（本会话的界面 / 带后台），
-        // 行内只有齿轮（视窗菜单）和黑色「关闭」。
+        // 管理器现在是设计稿里的「Web任务管理器」：一张表、三张分组卡片（全部任务 / 本会话的界面 /
+        // 带后台），行内只有齿轮（视窗菜单）和黑色「关闭」。
         managerTitle: 'Web task manager',
+        // 全部任务：两张分组卡片合起来的统一列表，一行一个程序，靠行上的药丸分辨类型。
+        managerCardAll: 'All tasks',
+        // 手机上一排三张卡，横着放不下整句说明：标题缩到两个字，说明整行去掉。
+        managerCardAllShort: 'All',
+        managerCardAllHint: 'Plain pages and backend programs',
         managerGroupCross: 'Backend programs (cross-session)',
         managerGroupCrossHint: 'Their process runs inside the DSH host, not in a conversation: it stays up after this session closes, which is why a program you never opened here can be listed.',
         // 分区二：本会话的界面记录，纯前端页和有界面开着的项目都在这里。
@@ -1071,15 +1076,18 @@ window.__ModuleLoader__.load({
         managerGroupSessionHint: 'Every interface recorded in this session: plain front-end pages, and projects whose backend is running with an interface open.',
         managerGroupSessionEmpty: 'This session has no interface open.',
         managerCardLocalHint: 'Plain front-end pages (nothing crosses sessions)',
-        managerCardLocalHintShort: 'Plain pages',
+        managerCardLocalShort: 'Pages',
         managerCardCross: 'With a backend',
         managerCardCrossHint: 'Backend programs from other sessions appear here',
-        managerCardCrossHintShort: 'Cross-session',
+        managerCardCrossShort: 'Backends',
         managerCrossEmpty: 'No backend program running elsewhere.',
         managerColumnName: 'Program (AID)',
         managerColumnStatus: 'Status',
         managerStatusForeground: 'Running in front',
         managerStatusBackground: 'Running in background',
+        // 状态字本身就是前后台开关：点一下收起全部界面，再点一下放回来。
+        managerStatusToBackground: 'Switch to the background: put its interfaces away',
+        managerStatusToForeground: 'Switch to the front: bring its interfaces back',
         managerViewportTitle: 'Set the window',
         managerViewportMinimize: 'Minimize',
         managerViewportRestore: 'Show it again',
@@ -1243,9 +1251,14 @@ window.__ModuleLoader__.load({
         toModelHint: '把指令放进输入框，交给模型',
         collapse: '收起',
         managerView: 'HTML管理器',
-        // 管理器现在是设计稿里的「Web任务管理器」：一张表、两张分组卡片（本会话的界面 / 带后台），
-        // 行内只有齿轮（视窗菜单）和黑色「关闭」。
+        // 管理器现在是设计稿里的「Web任务管理器」：一张表、三张分组卡片（全部任务 / 本会话的界面 /
+        // 带后台），行内只有齿轮（视窗菜单）和黑色「关闭」。
         managerTitle: 'Web任务管理器',
+        // 全部任务：两张分组卡片合起来的统一列表，一行一个程序，靠行上的药丸分辨类型。
+        managerCardAll: '全部任务',
+        // 手机上一排三张卡，横着放不下整句说明：标题缩到两个字，说明整行去掉。
+        managerCardAllShort: '全部',
+        managerCardAllHint: '纯前端页和带后台程序都在这里',
         managerGroupCross: '跨会话的后台程序',
         managerGroupCrossHint: '它们跑在 DSH 宿主进程里，不属于任何会话：本会话关掉了它还在，所以这里可能出现你从没在本会话打开过的项目。',
         // 分区二：本会话的界面记录，纯前端页和有界面开着的项目都在这里。
@@ -1253,15 +1266,18 @@ window.__ModuleLoader__.load({
         managerGroupSessionHint: '本会话里记录着的每一个界面：无后台的纯前端页，以及后台在跑、界面也开着的项目。',
         managerGroupSessionEmpty: '本会话没有开着的界面。',
         managerCardLocalHint: '纯前端程序(内容不会跨会话)',
-        managerCardLocalHintShort: '纯前端程序',
+        managerCardLocalShort: '纯前端',
         managerCardCross: '带后台',
         managerCardCrossHint: '带后台的跨会话程序会显示在此',
-        managerCardCrossHintShort: '跨会话后台程序',
+        managerCardCrossShort: '带后台',
         managerCrossEmpty: '没有跨会话的后台程序。',
         managerColumnName: '程序名(AID)',
         managerColumnStatus: '程序状态',
         managerStatusForeground: '前台运行',
         managerStatusBackground: '后台运行',
+        // 状态字本身就是前后台开关：点一下收起全部界面，再点一下放回来。
+        managerStatusToBackground: '切到后台：收起它的界面',
+        managerStatusToForeground: '切到前台：把它的界面放回来',
         managerViewportTitle: '重新设置视窗',
         managerViewportMinimize: '最小化',
         managerViewportRestore: '恢复显示',
@@ -4021,8 +4037,19 @@ window.__ModuleLoader__.load({
       );
     }
 
-    /** The two cards' marks: a page, and a monitor that keeps running by itself. */
+    /** The three cards' marks: every program as a grid, one page, and a monitor that keeps running. */
     function cardGlyph(kind, size) {
+      if (kind === 'all') {
+        // Four tiles with the diagonal pair dimmed: one list made of both kinds of program.
+        return h(
+          'svg',
+          { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': 'true', style: { display: 'block' } },
+          h('rect', { x: 1.8, y: 1.8, width: 5.6, height: 5.6, rx: 1.5, fill: 'currentColor' }),
+          h('rect', { x: 8.6, y: 1.8, width: 5.6, height: 5.6, rx: 1.5, fill: 'currentColor', opacity: 0.5 }),
+          h('rect', { x: 1.8, y: 8.6, width: 5.6, height: 5.6, rx: 1.5, fill: 'currentColor', opacity: 0.5 }),
+          h('rect', { x: 8.6, y: 8.6, width: 5.6, height: 5.6, rx: 1.5, fill: 'currentColor' }),
+        );
+      }
       if (kind === 'cross') {
         return h(
           'svg',
@@ -4211,6 +4238,93 @@ window.__ModuleLoader__.load({
         renderAgain(choice);
       };
 
+      // 前台 means one of its interfaces is on screen; 后台 means they are put away, and a row
+      // with no interface at all is 后台 too, because its process outlived the panel.
+      const statusAction =
+        status.key === 'foreground'
+          ? tr('managerStatusToBackground', 'Switch to the background: put its interfaces away')
+          : tr('managerStatusToForeground', 'Switch to the front: bring its interfaces back');
+      // The interfaces a press would move: everything on screen, or everything put away. A mixed
+      // program is the reason a press is refused rather than half-done.
+      const statusSubjects =
+        status.key === 'foreground'
+          ? records.filter((record) => !recordHidden(record))
+          : records.filter((record) => recordHidden(record));
+      // A press changes the word only if every interface it would move can move: a float, a
+      // fullscreen layer, or a right-column tab whose column is ready. A program with no
+      // interface left has nothing to move, but its project can be started again.
+      const canToggle =
+        statusSubjects.length > 0
+          ? status.key === 'foreground'
+            ? statusSubjects.every((record) => managerCanHide(record))
+            : statusSubjects.some((record) => managerCanHide(record))
+          : row.slug.length > 0;
+      // Dimmed exactly like the window menu's 最小化 when it can do nothing: the same tooltip and
+      // the same sentence under the page title, so one rule covers both controls and the reader
+      // never meets two ways of saying "this form cannot go into the background".
+      const statusHint = canToggle === true ? statusAction : tr('managerViewportNoHide', 'This form has no minimized state');
+
+      /**
+       * 前台 ⇄ 后台, from the status word itself.
+       *
+       * One press puts *every* interface of the program away, the next brings them back — the
+       * pair is exclusive, so the word has to actually change after a press. For a program with
+       * nothing left to bring back (its process outlived the panel), 前台 starts it again where
+       * the reader last had it.
+       */
+      const toggleProgram = () => {
+        if (statusSubjects.length > 0) {
+          for (const record of statusSubjects) toggleRecord(record, props);
+          return;
+        }
+        renderAgain(managerPlacementFor(template, records[0]));
+      };
+
+      /**
+       * The status, as a switch that still reads as a word.
+       *
+       * It is a button for the keyboard and for assistive technology, and plain coloured text on
+       * screen: no border, no background, no padding — the same pixels the label had, with a
+       * pointer cursor and a tooltip saying which way a press goes. A form with no hidden state
+       * wears the window menu's dimmed 最小化 instead: a not-allowed pointer, that control's
+       * tooltip, and its sentence under the page title when pressed.
+       */
+      const statusControl = (fontSize) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            'data-program-status': row.key,
+            'aria-disabled': canToggle === true ? undefined : 'true',
+            'aria-label': `${status.label} · ${statusHint}`,
+            title: statusHint,
+            onClick: () => {
+              if (canToggle !== true) {
+                onStatus(statusHint);
+                return;
+              }
+              toggleProgram();
+            },
+            style: {
+              font: 'inherit',
+              fontSize,
+              lineHeight: 'inherit',
+              color: status.colour,
+              whiteSpace: 'nowrap',
+              background: 'transparent',
+              border: 'none',
+              padding: '0',
+              margin: '0',
+              textAlign: 'left',
+              cursor: canToggle === true ? 'pointer' : 'not-allowed',
+              // A grid child would stretch to the column's width and centre the word; this keeps
+              // it exactly where the plain label sat.
+              justifySelf: 'start',
+            },
+          },
+          status.label,
+        );
+
       const panel = menuOpen
         ? portalToBody(
             h(
@@ -4392,7 +4506,7 @@ window.__ModuleLoader__.load({
               'div',
               { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: '0' } },
               // On a phone the status joins the marks: there is no second column to put it in.
-              narrow ? h('span', { style: { fontSize: '12px', color: status.colour, whiteSpace: 'nowrap' } }, status.label) : null,
+              narrow ? statusControl('12px') : null,
               hasBackend ? chip(tr('backendBadge', 'Backend'), 'badge') : null,
               hasBackend ? chip(tr('backendAllowed', 'Allowed'), 'allowed') : null,
               // Only a project that *declares* a backend has a process whose state could be
@@ -4402,9 +4516,7 @@ window.__ModuleLoader__.load({
             ),
           ),
         ),
-        narrow
-          ? null
-          : h('span', { style: { fontSize: '13px', color: status.colour, whiteSpace: 'nowrap' } }, status.label),
+        narrow ? null : statusControl('13px'),
         h(
           'div',
           { style: { display: 'flex', alignItems: 'center', gap: '6px', flex: '0 0 auto', justifySelf: 'end' } },
@@ -4478,11 +4590,11 @@ window.__ModuleLoader__.load({
     /**
      * The session's HTML programs, listed where the reader already is.
      *
-     * The page is the design's task manager: a title, two cards that switch between the two
-     * kinds of program, and one table under them. One row per program — interface open or not —
-     * because the process behind it is what outlives every panel, and the row is the only place
-     * left that can end it. `background` is click-through by design and `inline` is seamless, so
-     * without this page a user has no way to remove what a model attached.
+     * The page is the design's task manager: a title, three cards that switch between the whole
+     * list and its two halves, and one table under them. One row per program — interface open or
+     * not — because the process behind it is what outlives every panel, and the row is the only
+     * place left that can end it. `background` is click-through by design and `inline` is
+     * seamless, so without this page a user has no way to remove what a model attached.
      */
     function HtmlUiManager(props) {
       useStore();
@@ -4491,12 +4603,14 @@ window.__ModuleLoader__.load({
       // Stopping a backend answers here, not in the drawer: this page is where the reader
       // pressed the button, and a message anywhere else reads as nothing having happened.
       const [status, setStatus] = useState(null);
-      const [tabState, setTabState] = useState('local');
+      // 全部任务 is where the page opens: it is the one list that needs no decision about which
+      // kind of program the reader is looking for, and every row already says what it is.
+      const [tabState, setTabState] = useState('all');
       const narrow = narrowViewport();
-      // A card is a tab, not decoration: the design has two kinds of program, and showing both
-      // lists at once is what the two group headings used to do. The live page keeps the choice
-      // in its own state; a test may pin it with `tab`.
-      const tab = props.tab === 'cross' || props.tab === 'local' ? props.tab : tabState;
+      // A card is a tab, not decoration: the design has three views of one list, and showing every
+      // half at once is what the old group headings used to do. The live page keeps the choice in
+      // its own state; a test may pin it with `tab`.
+      const tab = props.tab === 'cross' || props.tab === 'local' || props.tab === 'all' ? props.tab : tabState;
       // A project with a resident backend keeps running after its panel is gone, so this page is the
       // only place left that can end it — and "is it loaded" is a fact only the host has. The
       // catalogue is therefore re-read while this page is open, not once per mount: a panel that
@@ -4574,48 +4688,99 @@ window.__ModuleLoader__.load({
           source.close();
         };
       }, [sessionId]);
-      // Two groups, one partition: cross-session backend programs first, this session's
-      // interfaces second. A program appears in exactly one of them (see
-      // `managerRowIsCrossSession`), so nothing is listed twice.
+      // Three views of one partition, never a program in two of them. 全部任务 is the union in the
+      // order the rows were made, and the other two cards are its halves.
       const groups = managerGroupsFor(sessionId);
       const rows = groups.rows;
-      const active = tab === 'cross' ? groups.cross : groups.local;
+      const active = tab === 'cross' ? groups.cross : tab === 'local' ? groups.local : rows;
       const emptyText =
         tab === 'cross'
           ? tr('managerCrossEmpty', 'No backend program running elsewhere.')
-          : tr('managerGroupSessionEmpty', 'This session has no interface open.');
+          : tab === 'local'
+            ? tr('managerGroupSessionEmpty', 'This session has no interface open.')
+            : tr('managerEmpty', 'This session has no HTML program.');
 
-      /** One card, which is also that group's tab. */
-      const card = (id, label, hint, count, mark) => {
+      /**
+       * One card, which is also that view's tab.
+       *
+       * A wide screen draws the design's card: the label and its count on one line, the mark and
+       * the explanation on the next. A phone puts three of them across one row, and three
+       * explanations at a third of the width would each wrap into a paragraph — so the narrow card
+       * keeps the mark and the count, takes the two-word label and drops the hint. That is the
+       * reader's own rule for this row: a shorter title, a smaller type, and no detail line; never
+       * a clipped word.
+       */
+      const card = (id, label, short, hint, count, mark) => {
         const on = tab === id;
+        const surface = {
+          flex: '1 1 0',
+          // Three cards share the width on a wide screen. 320px each is the design's cap — 50%
+          // each used to make a 300px banner of a card — and `minWidth: 0` is what lets a phone
+          // give each of the three exactly a third instead of overflowing the row.
+          maxWidth: narrow ? undefined : '320px',
+          minWidth: '0',
+          textAlign: 'left',
+          borderRadius: '10px',
+          border: `1.5px solid ${on ? PROGRAM_BACKGROUND : 'var(--dsw-alias-border-l1, #e3e3e3)'}`,
+          background: on ? 'var(--dsw-alias-bg-layer-2, rgba(36, 123, 191, 0.06))' : 'var(--dsw-alias-bg-layer-1, #ffffff)',
+          cursor: 'pointer',
+          font: 'inherit',
+          color: 'inherit',
+          boxShadow: on ? '0 1px 0 rgba(36, 123, 191, 0.08)' : 'none',
+        };
+        const common = {
+          key: id,
+          type: 'button',
+          'aria-pressed': on,
+          'data-manager-tab': id,
+          onClick: () => setTabState(id),
+        };
+        if (narrow) {
+          return h(
+            'button',
+            {
+              ...common,
+              style: {
+                ...surface,
+                height: '34px',
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                // Centred rather than left-aligned: at a third of a phone's width, a left-aligned
+                // label in one card and a right-aligned count in the next read as two columns.
+                justifyContent: 'center',
+                gap: '3px',
+                padding: '0 5px',
+              },
+            },
+            h('span', { style: { color: PROGRAM_BACKGROUND, display: 'inline-flex', flex: '0 0 auto' } }, mark),
+            h(
+              'span',
+              {
+                style: {
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  minWidth: '0',
+                },
+              },
+              short,
+            ),
+            h('span', { style: { fontSize: '10.5px', color: 'var(--dsw-alias-label-secondary, #888)', flex: '0 0 auto' } }, `(${count})`),
+          );
+        }
         return h(
           'button',
           {
-            key: id,
-            type: 'button',
-            'aria-pressed': on,
-            'data-manager-tab': id,
-            onClick: () => setTabState(id),
+            ...common,
             style: {
-              flex: '1 1 0',
-              // Two cards share the width on a wide screen, and 50% each made a 300px card in a
-              // 600px column — wide enough to read as a banner. The design's cards are compact.
-              // A phone keeps the two-across layout (the reader asked for it) and gets there by
-              // tightening the type and letting the hint wrap, never by clipping it.
-              maxWidth: narrow ? undefined : '320px',
-              minWidth: '0',
-              textAlign: 'left',
+              ...surface,
               display: 'flex',
               flexDirection: 'column',
-              gap: narrow ? '5px' : '6px',
-              padding: narrow ? '8px 9px' : '11px 14px',
-              borderRadius: '10px',
-              border: `1.5px solid ${on ? PROGRAM_BACKGROUND : 'var(--dsw-alias-border-l1, #e3e3e3)'}`,
-              background: on ? 'var(--dsw-alias-bg-layer-2, rgba(36, 123, 191, 0.06))' : 'var(--dsw-alias-bg-layer-1, #ffffff)',
-              cursor: 'pointer',
-              font: 'inherit',
-              color: 'inherit',
-              boxShadow: on ? '0 1px 0 rgba(36, 123, 191, 0.08)' : 'none',
+              gap: '6px',
+              padding: '11px 14px',
             },
           },
           h(
@@ -4625,7 +4790,7 @@ window.__ModuleLoader__.load({
               'span',
               {
                 style: {
-                  fontSize: narrow ? '12px' : '13.5px',
+                  fontSize: '13.5px',
                   fontWeight: 600,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
@@ -4635,30 +4800,23 @@ window.__ModuleLoader__.load({
               },
               label,
             ),
-            h('span', { style: { fontSize: narrow ? '11px' : '12px', color: 'var(--dsw-alias-label-secondary, #888)', flex: '0 0 auto' } }, `(${count})`),
+            h('span', { style: { fontSize: '12px', color: 'var(--dsw-alias-label-secondary, #888)', flex: '0 0 auto' } }, `(${count})`),
           ),
           h(
             'span',
-            { style: { display: 'flex', alignItems: narrow ? 'flex-start' : 'center', gap: '5px', minWidth: '0' } },
-            h(
-              'span',
-              { style: { color: PROGRAM_BACKGROUND, display: 'inline-flex', flex: '0 0 auto', marginTop: narrow ? '2px' : undefined } },
-              mark,
-            ),
+            { style: { display: 'flex', alignItems: 'center', gap: '5px', minWidth: '0' } },
+            h('span', { style: { color: PROGRAM_BACKGROUND, display: 'inline-flex', flex: '0 0 auto' } }, mark),
             h(
               'span',
               {
                 style: {
-                  fontSize: narrow ? '10.5px' : '12px',
-                  lineHeight: narrow ? '1.3' : '18px',
+                  fontSize: '12px',
+                  lineHeight: '18px',
                   color: 'var(--dsw-alias-label-secondary, #888)',
-                  // A phone's card is ~150px wide: the hint wraps onto two lines rather than
-                  // being cut, because an ellipsis hides exactly the words that explain the card.
-                  whiteSpace: narrow ? 'normal' : 'nowrap',
+                  whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   minWidth: '0',
-                  wordBreak: 'break-word',
                 },
               },
               hint,
@@ -4734,9 +4892,12 @@ window.__ModuleLoader__.load({
           : h('div', { style: { fontSize: '11px', color: 'var(--dsw-alias-label-secondary, #888)', flex: '0 0 auto' } }, String(status)),
         h(
           'div',
-          { style: { display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: narrow ? '8px' : '10px', flex: '0 0 auto' } },
-          card('local', tr('managerGroupSession', 'Interfaces in this session'), narrow ? tr('managerCardLocalHintShort', 'Plain pages') : tr('managerCardLocalHint', 'Plain front-end pages (nothing crosses sessions)'), groups.local.length, cardGlyph('local', 14)),
-          card('cross', tr('managerCardCross', 'With a backend'), narrow ? tr('managerCardCrossHintShort', 'Cross-session') : tr('managerCardCrossHint', 'Backend programs from other sessions appear here'), groups.cross.length, cardGlyph('cross', 14)),
+          { style: { display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: narrow ? '6px' : '10px', flex: '0 0 auto' } },
+          // 全部任务 first: it is the page's opening view, and the two halves sit beside it in the
+          // order their rows are listed.
+          card('all', tr('managerCardAll', 'All tasks'), tr('managerCardAllShort', 'All'), tr('managerCardAllHint', 'Plain pages and backend programs'), rows.length, cardGlyph('all', narrow ? 12 : 14)),
+          card('local', tr('managerGroupSession', 'Interfaces in this session'), tr('managerCardLocalShort', 'Pages'), tr('managerCardLocalHint', 'Plain front-end pages (nothing crosses sessions)'), groups.local.length, cardGlyph('local', narrow ? 12 : 14)),
+          card('cross', tr('managerCardCross', 'With a backend'), tr('managerCardCrossShort', 'Backends'), tr('managerCardCrossHint', 'Backend programs from other sessions appear here'), groups.cross.length, cardGlyph('cross', narrow ? 12 : 14)),
         ),
         rows.length === 0
           ? h('div', { style: emptyStyle }, tr('managerEmpty', 'This session has no HTML program.'))

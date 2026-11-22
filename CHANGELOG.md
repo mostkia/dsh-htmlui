@@ -2,6 +2,33 @@
 
 All notable changes to this package. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.7
+
+### Changed
+
+- The HTML manager has a third card, `全部任务 (n)`, and it opens the page. It is the union of the
+  other two cards — every program of the session once, plain front-end pages and backend programs
+  side by side — so one list is enough to find, restart or end anything, and the two halves keep
+  their own cards for when the reader wants one kind only. Each row already wears its own chips
+  (`带后台` / `已授权` / `常驻` / `已加载`), which is what tells the kinds apart; a program is never
+  listed twice, because `全部任务` is exactly the union of the two halves.
+- On a phone the three cards stay in **one row**, a third of the width each. Three full titles and
+  three explanations at that width would each wrap into a paragraph, so the narrow card keeps the
+  mark and the count, takes the two-word title (`全部` / `纯前端` / `带后台`), draws a smaller type
+  and drops the detail line entirely. The tap target stays 34px high and nothing is clipped. A wide
+  screen is unchanged: the full title and the explanation are drawn as before, capped at 320px.
+- The status word in a manager row is now that program's foreground/background switch. A press puts
+  every interface of the program away, the next brings them back at the placements they had; a
+  program whose interface is already gone (a running backend that outlived its panel) is started
+  again at the placement the reader last used. The two states stay exclusive, so the word itself
+  changes colour and text with each press. It keeps its plain-text look on purpose — no fill, no
+  border — and is only a button in behaviour (keyboard-focusable, with a tooltip saying which way a
+  press goes). An inline page lives in the conversation, a background layer is always shown and a
+  right-column tab whose column cannot open has no hidden state either: those rows wear exactly what
+  the window menu's dimmed `最小化` wears — the not-allowed pointer, that control's tooltip and the
+  same sentence (`这个形态不能最小化`) under the page title on a press — instead of half-hiding a
+  mixed program and leaving the row still reading `前台运行`.
+
 ## 0.1.6
 
 ### Fixed
