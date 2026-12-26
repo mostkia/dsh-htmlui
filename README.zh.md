@@ -71,13 +71,13 @@ HTML模板也可以自己声明它该待在哪，而不必由调用方指定：
 dsh plugin --profile web add github:mostkia/dsh-htmlui
 ```
 
-要求 DSH `^0.3.0-rc.2`（0.3.0-rc.2 及之后的 0.3.x 版本）。0.1.8 不再声明兼容 0.3.0 之前的 DSH 线；需要旧版本时请使用插件 0.1.7。装完硬刷新页面；客户端半部生效时浏览器控制台会打印 `[dsh-htmlui] client active (0.1.9)`。
+要求 DSH `^0.3.0-rc.2`（0.3.0-rc.2 及之后的 0.3.x 版本）。0.1.8 不再声明兼容 0.3.0 之前的 DSH 线；需要旧版本时请使用插件 0.1.7。装完硬刷新页面；客户端半部生效时浏览器控制台会打印 `[dsh-htmlui] client active (0.1.8)`。
 
 `/health` 属于宿主页面路由，在 DSH 0.3.x 上保留 DSH 的 Peer 校验。在已登录的 DSH 页面控制台里执行以下代码，确认运行中的宿主安装的是哪一代：
 
 ```js
 await (await fetch('/plugins/@mostkia/dsh-htmlui/health')).json()
-// { ok: true, plugin: "@mostkia/dsh-htmlui", version: "0.1.9", ... }
+// { ok: true, plugin: "@mostkia/dsh-htmlui", version: "0.1.8", ... }
 ```
 
 改宿主半部（`index.js`）**不会**在运行中的宿主里热生效：加载器仍用它已激活的模块代际。改完宿主半部要冷启动 `dsh`；浏览器半部只需刷新页面。

@@ -100,7 +100,7 @@ dsh plugin --profile web add github:mostkia/dsh-htmlui
 Requires DSH `^0.3.0-rc.2` (0.3.0-rc.2 and later 0.3.x releases). Version 0.1.8 no
 longer claims compatibility with DSH lines before 0.3.0; use plugin 0.1.7 if you need
 one of those. Hard-refresh the page after installing; when the browser half activates
-it logs `[dsh-htmlui] client active (0.1.9)` to the console.
+it logs `[dsh-htmlui] client active (0.1.8)` to the console.
 
 `/health` is a shell route, so on DSH 0.3.x it keeps the server's Peer requirement.
 Run this from the authenticated DSH page's console to confirm which host generation
@@ -108,7 +108,7 @@ is running:
 
 ```js
 await (await fetch('/plugins/@mostkia/dsh-htmlui/health')).json()
-// { ok: true, plugin: "@mostkia/dsh-htmlui", version: "0.1.9", ... }
+// { ok: true, plugin: "@mostkia/dsh-htmlui", version: "0.1.8", ... }
 ```
 
 Changing the host half (`index.js`) does **not** take effect in a running host: the
