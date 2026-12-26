@@ -9,9 +9,11 @@ otherwise).
 
 The host half only adopts new code on a cold start: a running host keeps the
 module generation it activated, and re-enabling the bundle does not replace it.
+The `/health` route is a shell route and keeps the server's Peer requirement on
+DSH 0.3.x; run the read from the authenticated page's console.
 
-```sh
-curl -s http://127.0.0.1:$PORT/plugins/@mostkia/dsh-htmlui/health
+```js
+await (await fetch('/plugins/@mostkia/dsh-htmlui/health')).json()
 ```
 
 Expect `"version"` to match `package.json`, plus the placement list, the trust
@@ -21,15 +23,17 @@ console, expect `[dsh-htmlui] client active (<version>)` after a refresh.
 If `/health` 404s, the host is still running an older generation: cold-start
 `dsh` and check again.
 
-## 1. Host half, no browser needed
+## 1. Host half, without opening a document
 
-```sh
-# the carrier answers and names its version
-curl -s http://127.0.0.1:$PORT/plugins/@mostkia/dsh-htmlui
+Run these from the authenticated DSH page's console:
 
-# a document needs a ticket; without one the address is refused
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:$PORT/plugins/@mostkia/dsh-htmlui/ui/ui-00000000
-# expect 403
+```js
+// the carrier answers and names its version
+await (await fetch('/plugins/@mostkia/dsh-htmlui')).json()
+
+// a document needs a ticket; without one the address is refused
+;(await fetch('/plugins/@mostkia/dsh-htmlui/ui/ui-00000000')).status
+// expect 403
 ```
 
 An agent in any session can then attach an interface with the `html_ui` tool and
@@ -195,8 +199,8 @@ What to expect:
   restart.
 - A backend keeps state between calls: a counter in its module increments across two calls. Edit
   `server.js`, call again, and the edited file answers — no cold start and no page refresh.
-- `curl -s http://127.0.0.1:$PORT/plugins/@mostkia/dsh-htmlui/health` lists it under `backends`
-  with `calls` and `failures`; a loaded backend is visible nowhere else.
+- `/health`, read from the authenticated page, lists it under `backends` with
+  `calls` and `failures`; a loaded backend is visible nowhere else.
 - A handler that throws answers `500` with its message in `detail`; one that never resolves answers
   `504` after `appTimeoutMs` (ten seconds by default) — the panel is told, not left waiting.
 - A document from another project cannot reach it: the route is keyed by the calling document's own

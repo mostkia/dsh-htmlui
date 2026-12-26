@@ -97,15 +97,18 @@ Straight from the repository (not published to npm yet):
 dsh plugin --profile web add github:mostkia/dsh-htmlui
 ```
 
-Requires DSH `>=0.1.7-0` (the pre-release line is included on purpose, so
-`0.1.7-rc.*` installs too). Hard-refresh the page after installing; when the
-browser half activates it logs `[dsh-htmlui] client active (0.1.1)` to the console.
+Requires DSH `^0.3.0-rc.2` (0.3.0-rc.2 and later 0.3.x releases). Version 0.1.8 no
+longer claims compatibility with DSH lines before 0.3.0; use plugin 0.1.7 if you need
+one of those. Hard-refresh the page after installing; when the browser half activates
+it logs `[dsh-htmlui] client active (0.1.9)` to the console.
 
-The easiest way to confirm which generation a running host actually has:
+`/health` is a shell route, so on DSH 0.3.x it keeps the server's Peer requirement.
+Run this from the authenticated DSH page's console to confirm which host generation
+is running:
 
-```sh
-curl -s http://127.0.0.1:3080/plugins/@mostkia/dsh-htmlui/health
-# {"ok":true,"plugin":"@mostkia/dsh-htmlui","version":"0.1.1",...}
+```js
+await (await fetch('/plugins/@mostkia/dsh-htmlui/health')).json()
+// { ok: true, plugin: "@mostkia/dsh-htmlui", version: "0.1.9", ... }
 ```
 
 Changing the host half (`index.js`) does **not** take effect in a running host: the

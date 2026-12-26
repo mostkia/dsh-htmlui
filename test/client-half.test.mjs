@@ -320,6 +320,10 @@ test('visible text comes from the locale service when there is one', () => {
   apply(chinese);
   assert.equal(__internals.tr('createTitle', 'New HTML interface'), '新建 HTML 界面');
   assert.equal(__internals.tr('placementDockRight', 'Right column'), '右侧折叠栏');
+  assert.equal(
+    __internals.tr('firstRunPickDirectory', 'fallback'),
+    '太好了，安装成功了~第一次运行，插件要一个目录存放你的html项目，请点击右上角的文件夹图标，选择一个目录以开始',
+  );
   assert.equal(__internals.tr('notAKey', 'literal'), 'literal', 'a key no table has keeps the literal');
 
   dispose();

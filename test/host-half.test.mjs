@@ -257,6 +257,41 @@ test('registers the http carrier, both tools, and the prompt contract', () => {
   assert.equal(harness.systemPrompt.sections.length, 1);
 });
 
+test('the carrier declares its WebServer admission policy', () => {
+  const auth = route().auth;
+  assert.equal(typeof auth, 'function', 'the current WebServer needs an explicit admission policy');
+  const policy = (path) => auth({ url: new URL(path, 'http://127.0.0.1:3080') });
+  const prefix = '/plugins/@mostkia/dsh-htmlui';
+
+  // A sandboxed document keeps no DSH cookie; its capability token is the proof,
+  // so these routes must reach the handler for its own check.
+  for (const path of [
+    `${prefix}/rpc`,
+    `${prefix}/events?uiId=ui-00000000&t=capability`,
+    `${prefix}/assets/bridge.js`,
+    `${prefix}/ui/ui-00000000?t=capability`,
+    `${prefix}/files/ui-00000000/capability/index.html`,
+    `${prefix}/app/ui-00000000/capability`,
+  ]) {
+    assert.equal(policy(path), 'anonymous', `${path} must be admitted for its own capability check`);
+  }
+
+  // The shell page carries a live DSH Peer. Its management routes must stay
+  // protected by the server even though the plugin's origin check also runs.
+  for (const path of [
+    prefix,
+    `${prefix}/ui/ticket`,
+    `${prefix}/ui/list`,
+    `${prefix}/watch?sessionId=session-test`,
+    `${prefix}/templates`,
+    `${prefix}/health`,
+    `${prefix}/assets/other.js`,
+  ]) {
+    assert.equal(policy(path), 'required', `${path} must keep the server's live-Peer requirement`);
+  }
+  assert.equal(auth({}), 'required', 'an unrecognised admission request fails closed');
+});
+
 test('render accepts an inline document and reports a machine-independent id', async () => {
   const result = await tool('html_ui').execute(
     { op: 'render', html: '<h1>hello</h1>', title: 'Hello', placement: 'float', size: '520x360+40+40' },

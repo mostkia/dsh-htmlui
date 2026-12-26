@@ -58,7 +58,7 @@ window.__ModuleLoader__.load({
      * constant is the only place the client states its version, and `package.test.mjs` holds it
      * to the packaged one.
      */
-    const CLIENT_VERSION = '0.1.7';
+    const CLIENT_VERSION = '0.1.9';
     const CLIENT_ACTIVE_LINE = `[dsh-htmlui] client active (${CLIENT_VERSION})`;
     /**
      * One line per frame mount and unmount. A frame that is remounted loses its
@@ -1138,6 +1138,7 @@ window.__ModuleLoader__.load({
         createAddTitle: 'Add a project',
         createAddHint: 'These are in the folder but carry no project manifest yet. Pick one and describe it once.',
         createNoProjects: 'No projects yet: put one in the folder, or start from the blank canvas.',
+        firstRunPickDirectory: 'Great, the plugin is installed! On first run it needs a folder to store your HTML projects. Click the folder icon in the top-right corner and choose a folder to begin.',
         createBadgeNew: 'Projects in the folder that have not been added yet',
         createBadgePick: 'Choose the folder your projects live in',
         createBlankPill: 'Always available',
@@ -1327,6 +1328,7 @@ window.__ModuleLoader__.load({
         createAddTitle: '添加项目',
         createAddHint: '这些已经在目录里，但还没有项目档案。选一个，填一次资料即可成为项目。',
         createNoProjects: '还没有项目：往目录里放一个，或者从空白画布开始。',
+        firstRunPickDirectory: '太好了，安装成功了~第一次运行，插件要一个目录存放你的html项目，请点击右上角的文件夹图标，选择一个目录以开始',
         createBadgeNew: '目录里还有尚未添加的项目',
         createBadgePick: '选择存放项目的文件夹',
         createBlankPill: '始终可用',
@@ -7003,9 +7005,25 @@ window.__ModuleLoader__.load({
                   }),
                 ),
           ),
-          state.templates.error !== null
-            ? h('div', { style: { fontSize: '12px', color: 'var(--dsw-alias-state-error-primary, #c33)', marginTop: '8px' } }, String(state.templates.error))
-            : null,
+          state.templates.configured !== true
+            ? h(
+                'div',
+                {
+                  style: {
+                    fontSize: '13px',
+                    lineHeight: '1.6',
+                    color: 'var(--dsw-alias-state-success-primary, #1f8a4c)',
+                    marginTop: '8px',
+                  },
+                },
+                tr(
+                  'firstRunPickDirectory',
+                  'Great, the plugin is installed! On first run it needs a folder to store your HTML projects. Click the folder icon in the top-right corner and choose a folder to begin.',
+                ),
+              )
+            : state.templates.error !== null
+              ? h('div', { style: { fontSize: '12px', color: 'var(--dsw-alias-state-error-primary, #c33)', marginTop: '8px' } }, String(state.templates.error))
+              : null,
           state.templates.notice !== null
             ? h('div', { style: { fontSize: '12px', color: BW.muted, marginTop: '8px' } }, String(state.templates.notice))
             : null,

@@ -61,7 +61,7 @@ export const name = 'dsh-htmlui';
 const PKG = '@mostkia/dsh-htmlui';
 const ROUTE_PREFIX = `/plugins/${PKG}`;
 const BRIDGE_FILE = 'bridge.js';
-const PLUGIN_VERSION = '0.1.7';
+const PLUGIN_VERSION = '0.1.9';
 
 /**
  * The origin a Desktop page runs on.
@@ -73,6 +73,32 @@ const PLUGIN_VERSION = '0.1.7';
  * which is a blank panel.
  */
 const DESKTOP_APP_ORIGIN = 'dsh-app://app';
+
+/**
+ * The DSH WebServer admission policy for this plugin's route tree.
+ *
+ * DSH 0.3.0-rc.2 defaults every named route to `required`: the request must
+ * carry a live Peer before the route handler runs. The shell page does carry
+ * one, but a document lives in a sandboxed iframe whose bridge requests
+ * deliberately omit cookies. Those requests prove themselves with the
+ * plugin's capability token instead, so only the token-protected document
+ * routes and the static bridge asset opt into anonymous admission here.
+ * Every shell page route — tickets, lists, templates, the manager stream and
+ * health — keeps the server's Peer requirement.
+ */
+function carrierAuth(request) {
+  const path = request?.url?.pathname ?? '';
+  if (!path.startsWith(ROUTE_PREFIX)) return 'required';
+  const rest = path.slice(ROUTE_PREFIX.length);
+  const tokenProtected =
+    rest === '/rpc' ||
+    rest === '/events' ||
+    rest === `/assets/${BRIDGE_FILE}` ||
+    rest.startsWith('/files/') ||
+    rest.startsWith('/app/') ||
+    (rest.startsWith('/ui/') && rest !== '/ui/ticket' && rest !== '/ui/list');
+  return tokenProtected ? 'anonymous' : 'required';
+}
 
 /**
  * Placements this plugin offers.
@@ -3883,7 +3909,13 @@ export function apply(ctx, config) {
     const webServer = scope.reflect?.get?.('webServer') ?? scope.get?.('webServer');
     if (webServer === undefined || typeof webServer.register !== 'function') return;
     scope.effect(
-      () => webServer.register({ kind: 'prefix', path: ROUTE_PREFIX, handler: createHandler() }),
+      () =>
+        webServer.register({
+          kind: 'prefix',
+          path: ROUTE_PREFIX,
+          handler: createHandler(),
+          auth: carrierAuth,
+        }),
       'dsh-htmlui: http carrier',
     );
     logger?.info?.(`dsh-htmlui: http carrier at ${ROUTE_PREFIX} (data root: ${root})`);

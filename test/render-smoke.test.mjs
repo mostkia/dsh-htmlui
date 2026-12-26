@@ -1001,11 +1001,20 @@ test('the create dialog asks what to start from and where to put it', () => {
   // With no folder chosen the badge is a plus that leads to the folder dialog instead.
   __internals.state.templates.candidates = [];
   __internals.state.templates.dir = undefined;
+  __internals.state.templates.configured = false;
+  __internals.state.templates.error = "Cannot read properties of undefined (reading 'blank')";
   const first = render(__internals.HtmlUiCreateDialog, { sessionId: 'session-1' });
   const plus = first.elements.find((element) => element.props?.['aria-label'] === 'Choose the folder your projects live in');
   assert.ok(plus !== undefined, 'a first run is told where to start');
   assert.equal(String(plus.children?.[0] ?? ''), '+', 'with a plus, not a count');
+  assert.ok(first.text.includes('Great, the plugin is installed!'), 'a first run gets the onboarding message');
+  assert.ok(!first.text.includes("Cannot read properties of undefined"), 'the raw catalogue failure is not shown before a directory exists');
+  const onboarding = first.elements.find((element) => element.props?.style?.color?.includes('state-success-primary'));
+  assert.ok(onboarding !== undefined, 'the first-run message is drawn in the success colour');
+  assert.ok(String(onboarding.children?.[0] ?? '').includes('Click the folder icon'), 'and points at the folder icon');
   __internals.state.templates.dir = '/opt/html-templates';
+  __internals.state.templates.configured = true;
+  __internals.state.templates.error = null;
 
   // Adopting asks for the manifest instead of writing one behind the reader's back:
   // the slug is what a template is addressed by, so it is filled in and confirmed.
@@ -2583,4 +2592,3 @@ test('the fullscreen bar wears the float’s window controls, not a pair of its 
   assert.equal(lastButton(armedFloat).props['aria-live'], 'assertive', 'exactly as a float’s does');
   resetStore();
 });
-

@@ -55,23 +55,32 @@ test('the bundle patch mounts this exact package', () => {
   assert.ok(patch.includes(`name: '${pkg.name}'`), 'the patch row must name the package');
 });
 
-test('the compatibility floor includes the DSH 0.1.7 pre-release line', () => {
-  // A plain ">=0.1.7" excludes 0.1.7-rc.* from every range, so the install gate
-  // refuses a plugin on the very runtime it was developed against. The 0.2 lines
-  // need their own branch for the same reason: semver only admits a pre-release
-  // when a comparator names that same major.minor.patch.
+test('the compatibility floor is the DSH 0.3.0-rc.2 line', () => {
+  // 0.1.8 deliberately stops claiming the older DSH lines; 0.1.7 remains the
+  // last release for those. The running version is a pre-release, so the exact
+  // named lower bound matters: "^0.3.0" would refuse 0.3.0-rc.2.
+  assert.equal(pkg.engines?.dsh, '^0.3.0-rc.2');
   for (const [name, range] of Object.entries(pkg.peerDependencies)) {
     if (!name.startsWith('@deepseek-ai/dsh-')) continue;
-    assert.ok(range.includes('0.1.7-0'), `${name} must accept 0.1.7-0, got ${range}`);
-    assert.ok(range.includes('>=0.1.7-0 <0.2.0-0'), `${name} must cap the 0.1 line, or a future 1.0 would satisfy it, got ${range}`);
-    assert.ok(range.includes('>=0.2.0-rc.1 <0.3.0-0'), `${name} must accept the 0.2 pre-release line, got ${range}`);
-    assert.ok(range.includes('<0.3.0-0'), `${name} must cap the 0.2 lines, got ${range}`);
+    assert.equal(range, pkg.engines.dsh, `${name} must mirror the supported DSH line, got ${range}`);
     assert.ok(pkg.peerDependenciesMeta?.[name]?.optional === true, `${name} should stay optional so a slim deployment still installs`);
   }
+  assert.ok(pkg.peerDependencies.react.includes('19'), 'the React peer must accept the current client runtime');
   // Every package the code registers into or reads a service from is declared, so
   // a reviewer can see the dependency instead of finding it in the source.
   for (const name of ['dsh-client-ui-sidebar-right', 'dsh-client-ui-tool', 'dsh-host-webserver', 'dsh-tools']) {
     assert.ok(`@deepseek-ai/${name}` in pkg.peerDependencies, `@deepseek-ai/${name} must be declared as a peer`);
+  }
+});
+
+test('locale metadata uses the current meta wrapper', () => {
+  for (const language of ['en', 'zh']) {
+    const value = JSON.parse(read(`locale/${language}.json`));
+    assert.equal(typeof value.meta?.title, 'string', `${language}: meta.title must be a string`);
+    assert.ok(value.meta.title.length > 0, `${language}: meta.title must not be empty`);
+    assert.equal(typeof value.meta?.description, 'string', `${language}: meta.description must be a string`);
+    assert.ok(value.meta.description.length > 0, `${language}: meta.description must not be empty`);
+    assert.ok(!('title' in value) && !('description' in value), `${language}: the retired top-level shape must stay gone`);
   }
 });
 

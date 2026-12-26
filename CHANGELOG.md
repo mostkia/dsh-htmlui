@@ -2,6 +2,21 @@
 
 All notable changes to this package. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.9
+
+### Changed
+
+- The first-run HTML interface sheet now shows a green onboarding notice and points at the folder icon while no project directory is configured, instead of surfacing a raw catalogue error such as `Cannot read properties of undefined (reading 'blank')`.
+
+## 0.1.8
+
+### Changed
+
+- Compatibility is now declared for DSH `^0.3.0-rc.2` only. The package declares `engines.dsh` and its DSH peers on the same line; 0.1.7 remains the last release for DSH lines before 0.3.0.
+- The HTTP carrier now declares its WebServer admission policy. Routes reached by a sandboxed document with its capability token — documents, project files and backends, `/rpc`, `/events` and the bridge asset — are admitted anonymously and keep the plugin's token and origin checks. Routes the shell page uses for management still require a live DSH Peer. This restores interactions and live streams on DSH 0.3.0-rc.2, where named WebServer routes default to `required`.
+- Plugin display metadata uses the current `meta` object shape in the English and Chinese locale files, so current Plugin Manager and Settings readers show the localized title and description.
+- The React peer now accepts React 19 as well as 18, matching the current client runtime.
+
 ## 0.1.7
 
 ### Changed
